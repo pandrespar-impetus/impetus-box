@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ímpetus Box — Checklist Diaria</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #111;
+    color: #eee;
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+
+  /* HEADER */
+  .header {
+    background: #000;
+    padding: 14px 16px 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px #000;
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .logo-text {
+    font-size: 22px;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .logo-text span { color: #E94560; }
+
+  .date-badge {
+    background: #E94560;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+  }
+
+  /* PROGRESS BAR */
+  .progress-wrap {
+    padding: 0 0 10px;
+  }
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #aaa;
+    margin-bottom: 5px;
+  }
+  .progress-bar-bg {
+    background: #222;
+    border-radius: 6px;
+    height: 8px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 8px;
+    background: linear-gradient(90deg, #E94560, #ff6b6b);
+    border-radius: 6px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    background: #000;
+    border-top: 1px solid #1a1a1a;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex: 0 0 auto;
+    padding: 10px 16px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #666;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+  .tab.active {
+    color: #E94560;
+    border-bottom-color: #E94560;
+  }
+
+  /* CONTENT */
+  .content { padding: 16px; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* SECTION TITLE */
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .section-icon {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .section-title { font-size: 14px; font-weight: 800; color: #fff; letter-spacing: 0.5px; }
+  .section-sub { font-size: 11px; color: #888; margin-top: 2px; }
+
+  /* GROUP */
+  .group { margin-bottom: 20px; }
+  .group-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: #E94560;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    padding-left: 4px;
+  }
+
+  /* TASK CARD */
+  .task {
+    background: #1a1a1a;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid #222;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  .task:active { transform: scale(0.98); }
+  .task.done {
+    background: #0d1f0d;
+    border-color: #1a3a1a;
+  }
+
+  .checkbox {
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    border: 2px solid #444;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    margin-top: 1px;
+  }
+  .task.done .checkbox {
+    background: #2E7D32;
+    border-color: #2E7D32;
+  }
+  .checkbox-check {
+    color: #fff;
+    font-size: 13px;
+    display: none;
+    font-weight: 900;
+  }
+  .task.done .checkbox-check { display: block; }
+
+  .task-body { flex: 1; }
+  .task-text {
+    font-size: 13px;
+    color: #ddd;
+    line-height: 1.4;
+    transition: color 0.2s;
+  }
+  .task.done .task-text {
+    color: #555;
+    text-decoration: line-through;
+  }
+  .task-meta {
+    font-size: 10px;
+    color: #666;
+    margin-top: 3px;
+  }
+  .task.done .task-meta { color: #3a3a3a; }
+
+  .priority-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 8px;
+  }
+  .p-high { background: #E94560; }
+  .p-med  { background: #FFC107; }
+  .p-low  { background: #4CAF50; }
+
+  /* RESPONSIBLE TAG */
+  .resp-tag {
+    display: inline-block;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 10px;
+    margin-top: 4px;
+    letter-spacing: 0.5px;
+  }
+  .resp-both { background: #1a237e; color: #90CAF9; }
+  .resp-encargado { background: #3E1F00; color: #FFB74D; }
+
+  /* RESET BUTTON */
+  .reset-btn {
+    display: block;
+    width: 100%;
+    background: #1a1a1a;
+    border: 1px solid #333;
+    color: #888;
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 8px;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+  .reset-btn:hover { background: #222; color: #aaa; }
+
+  /* STATS BAR */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: #1a1a1a;
+    border-radius: 10px;
+    padding: 12px 8px;
+    text-align: center;
+    border: 1px solid #222;
+  }
+  .stat-num { font-size: 22px; font-weight: 900; color: #E94560; }
+  .stat-label { font-size: 9px; color: #666; margin-top: 2px; letter-spacing: 1px; text-transform: uppercase; }
+
+  /* WEEKLY SECTION */
+  .freq-badge {
+    display: inline-block;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  .freq-daily   { background: #1b3a1b; color: #81C784; }
+  .freq-weekly  { background: #1a237e; color: #90CAF9; }
+  .freq-monthly { background: #3E1F00; color: #FFB74D; }
+
+  /* ALERT BOX */
+  .alert {
+    background: #1a0a00;
+    border: 1px solid #E94560;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 11px;
+    color: #FFB74D;
+    line-height: 1.5;
+    margin-bottom: 16px;
+  }
+  .alert strong { color: #E94560; }
+
+  /* REUNION SECTION */
+  .reunion-card {
+    background: #1a1a1a;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 10px;
+    border-left: 3px solid #E94560;
+  }
+  .reunion-card h4 { font-size: 12px; color: #E94560; font-weight: 700; margin-bottom: 6px; }
+  .reunion-card ul { padding-left: 16px; }
+  .reunion-card li { font-size: 12px; color: #bbb; margin-bottom: 4px; line-height: 1.4; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: #111; }
+  ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo-text">ímpetus<span>.</span></div>
+    <div class="date-badge" id="dateBadge"></div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-info">
+      <span>Progreso diario</span>
+      <span id="progressText">0 / 0 tareas</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progressFill"></div>
+    </div>
+  </div>
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('apertura')">🔓 Apertura</div>
+    <div class="tab" onclick="showTab('limpieza')">🧹 Limpieza</div>
+    <div class="tab" onclick="showTab('banos')">🚿 Baños</div>
+    <div class="tab" onclick="showTab('operacion')">⚙️ Operación</div>
+    <div class="tab" onclick="showTab('admin')">📋 Admin</div>
+    <div class="tab" onclick="showTab('cierre')">🔒 Cierre</div>
+    <div class="tab" onclick="showTab('reunion')">📅 Reunión</div>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- STATS -->
+  <div class="stats" id="statsBar">
+    <div class="stat-card">
+      <div class="stat-num" id="statDone">0</div>
+      <div class="stat-label">Completadas</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statPend">0</div>
+      <div class="stat-label">Pendientes</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statPct">0%</div>
+      <div class="stat-label">Del día</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════ APERTURA ══ -->
+  <div class="section active" id="sec-apertura">
+    <div class="section-header">
+      <div class="section-icon" style="background:#1a0a00;">🔓</div>
+      <div>
+        <div class="section-title">APERTURA DEL BOX</div>
+        <div class="section-sub">Mínimo 40 min antes del primer bloque</div>
+      </div>
+    </div>
+    <div class="alert">
+      <strong>⚠️ Obligatorio:</strong> Presentarse con al menos 40 minutos de anticipación al primer bloque para verificar que todo esté listo antes del ingreso de alumnos.
+    </div>
+    <div class="group">
+      <div class="group-label">Ingreso y verificación</div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Llegar al box con mínimo 40 min de anticipación</div>
+          <div class="task-meta">Obligación contractual — cláusula TERCERO</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DEL TURNO</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Verificar que todas las instalaciones estén limpias, ordenadas y seguras</div>
+          <div class="task-meta">Antes del ingreso de cualquier alumno</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DEL TURNO</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Inspeccionar zonas de tránsito y evacuación despejadas</div>
+          <div class="task-meta">Área principal, open y ampliación</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-med"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Verificar que todos los implementos estén en su lugar</div>
+          <div class="task-meta">Kettlebells, barras, discos, mancuernas, DBalls, etc.</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-med"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Revisar estado de equipos cardiovasculares</div>
+          <div class="task-meta">3 Remadoras, SkiErg, BikeErg, 2 Air Bikes — encender y verificar</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DEL TURNO</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-med"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Revisar baños y verificar insumos (papel higiénico, jabón)</div>
+          <div class="task-meta">Baño hombres y mujeres</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DEL TURNO</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">🚿 Limpiar y desinfectar baño de HOMBRES</div>
+          <div class="task-meta">Inodoro · lavamanos · espejo · piso · insumos — ANTES de primera clase</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DEL TURNO</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">🚿 Limpiar y desinfectar baño de MUJERES</div>
+          <div class="task-meta">Inodoro · lavamanos · espejo · piso · insumos — ANTES de primera clase</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DEL TURNO</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-low"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Verificar zona de cafetería y segundo piso ordenados</div>
+          <div class="task-meta">Pasamanos, mesas, atención a clientes</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════ LIMPIEZA ══ -->
+  <div class="section" id="sec-limpieza">
+    <div class="section-header">
+      <div class="section-icon" style="background:#0a1a0a;">🧹</div>
+      <div>
+        <div class="section-title">LIMPIEZA Y ASEO</div>
+        <div class="section-sub">Previa al ingreso de clientes — obligatoria diaria</div>
+      </div>
+    </div>
+    <div class="group">
+      <div class="group-label">Área de entrenamiento</div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Barrer área principal de entrenamiento (~120 m²)</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Barrer área open (~48 m²) y ampliación (~72 m²)</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Limpiar y ordenar toda el área de entrenamiento</div>
+          <div class="task-meta">Tatamis, crashpads, cajones, bancas en su lugar</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-med"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Limpiar y desinfectar implementos deportivos</div>
+          <div class="task-meta">Kettlebells, DBalls, Wallballs, Hussaffels</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-med"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Limpiar barras, discos y mancuernas</div>
+          <div class="task-meta">Rack de barras y rack de mancuernas</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-med"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Limpiar máquinas cardiovasculares al final de cada jornada</div>
+          <div class="task-meta">Remadoras, SkiErg, BikeErg, Air Bikes, GHD</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-low"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Mantener libre de polvo las áreas comunes</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-low"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Vaciar basureros del área de entrenamiento cuando sea necesario</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+    </div>
+    <div class="group">
+      <div class="group-label">Tarea semanal obligatoria</div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Sacar bolsas de basura <span class="freq-badge freq-weekly">MIÉRCOLES</span></div>
+          <div class="task-meta">Al final de la jornada del día miércoles — obligatorio</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-med"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Verificar stock de artículos de limpieza</div>
+          <div class="task-meta">Reponer si hay stock bajo</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════ BAÑOS ══ -->
+  <div class="section" id="sec-banos">
+    <div class="section-header">
+      <div class="section-icon" style="background:#0a0a1a;">🚿</div>
+      <div>
+        <div class="section-title">BAÑOS</div>
+        <div class="section-sub">Hombres y Mujeres — limpieza diaria obligatoria</div>
+      </div>
+    </div>
+    <div class="group">
+      <div class="group-label">Limpieza diaria — previo a primera clase</div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Limpiar baño de hombres (previo a primera clase)</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DEL TURNO</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Limpiar baño de mujeres (previo a primera clase)</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DEL TURNO</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Trapear pisos de ambos baños con limpia piso</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DEL TURNO</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Desinfectar inodoros, lavamanos y espejos</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DEL TURNO</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Verificar disponibilidad de papel higiénico en ambos baños</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DEL TURNO</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Verificar jabón disponible en lavamanos</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DEL TURNO</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-med"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Vaciar basureros de baños cuando sea necesario</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Informar inmediatamente cualquier desperfecto sanitario</div>
+          <div class="task-meta">Cañerías, filtraciones, artefactos dañados</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════ OPERACIÓN ══ -->
+  <div class="section" id="sec-operacion">
+    <div class="section-header">
+      <div class="section-icon" style="background:#1a0a1a;">⚙️</div>
+      <div>
+        <div class="section-title">OPERACIÓN Y CLASES</div>
+        <div class="section-sub">Durante el funcionamiento del box</div>
+      </div>
+    </div>
+    <div class="group">
+      <div class="group-label">Antes de cada clase</div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Preparar y organizar el material para la clase</div>
+          <div class="task-meta">Según planificación del día</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DE LA CLASE</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Verificar capacidad máxima (máx. 12 alumnos por bloque)</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DE LA CLASE</span>
+        </div>
+      </div>
+    </div>
+    <div class="group">
+      <div class="group-label">Durante la clase</div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Velar por la seguridad de todos los asistentes</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DE LA CLASE</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Supervisar uso correcto de implementos y corregir técnica</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DE LA CLASE</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Modificar entrenamiento para alumnos con dolor, molestia o lesión</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DE LA CLASE</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-med"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Corregir conductas riesgosas y mantener ambiente de respeto</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DE LA CLASE</span>
+        </div>
+      </div>
+    </div>
+    <div class="group">
+      <div class="group-label">Después de cada clase</div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Supervisar que los alumnos ordenen el material utilizado</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DE LA CLASE</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-med"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Verificar que los alumnos boten su basura en basureros</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DE LA CLASE</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-med"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Inspeccionar equipamiento al final de cada jornada</div>
+          <div class="task-meta">Reportar cualquier daño o anomalía</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+    </div>
+    <div class="group">
+      <div class="group-label">Mantención — Revisión periódica</div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Informar inmediatamente situaciones de riesgo para alumnos o infraestructura</div>
+          <div class="task-meta">Seguridad estructural, electricidad, agua, accesos</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-med"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Coordinar reparación de desperfectos menores</div>
+          <div class="task-meta">Dentro de los plazos acordados — incumplimiento = descuento 10%</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════ ADMIN ══ -->
+  <div class="section" id="sec-admin">
+    <div class="section-header">
+      <div class="section-icon" style="background:#1a1000;">📋</div>
+      <div>
+        <div class="section-title">ADMINISTRACIÓN</div>
+        <div class="section-sub">Gestión diaria y comunicación</div>
+      </div>
+    </div>
+    <div class="alert">
+      <strong>⏱️ Plazo máximo 2 horas:</strong> Gestionar pagos, cobros y activación de planes. Responder mensajes de WhatsApp e Instagram durante horario de funcionamiento.
+    </div>
+    <div class="group">
+      <div class="group-label">Tareas diarias</div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Gestionar pagos, cobros y activación de planes de alumnos</div>
+          <div class="task-meta">Plazo máximo: 2 horas desde la solicitud</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Responder mensajes de WhatsApp e Instagram</div>
+          <div class="task-meta">Plazo máximo: 2 horas en horario de funcionamiento</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Registrar ingresos y gastos del día</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-med"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Actualizar base de datos de alumnos si hay cambios</div>
+          <div class="task-meta">Nuevos ingresos, renovaciones o abandonos</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-med"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Informar al socio sobre renovaciones o abandonos de alumnos</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-med"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Registrar reclamos, sugerencias o molestias de alumnos</div>
+          <div class="task-meta">Comunicar al socio para gestión conjunta</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+    </div>
+    <div class="group">
+      <div class="group-label">Tareas mensuales</div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Informar estado financiero mensual <span class="freq-badge freq-monthly">MENSUAL</span></div>
+          <div class="task-meta">Ingresos, gastos, utilidades del mes</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Reunión mensual de coordinación <span class="freq-badge freq-monthly">MENSUAL</span></div>
+          <div class="task-meta">Al menos 1 vez al mes — ver pestaña Reunión</div>
+          <span class="resp-tag resp-both">AMBOS</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════ CIERRE ══ -->
+  <div class="section" id="sec-cierre">
+    <div class="section-header">
+      <div class="section-icon" style="background:#1a0000;">🔒</div>
+      <div>
+        <div class="section-title">CIERRE DEL BOX</div>
+        <div class="section-sub">Al finalizar la última clase del día</div>
+      </div>
+    </div>
+    <div class="group">
+      <div class="group-label">Limpieza y orden final</div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Limpiar máquinas cardiovasculares al finalizar la jornada</div>
+          <div class="task-meta">Remadoras, SkiErg, BikeErg, Air Bikes, GHD</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DEL TURNO</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Verificar que todos los implementos estén en su lugar</div>
+          <div class="task-meta">Racks ordenados, discos en orden, kettlebells en lugar</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DEL TURNO</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-med"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Barrer y dejar área de entrenamiento lista para el día siguiente</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DEL TURNO</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-med"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Revisar y vaciar basureros si es necesario</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DEL TURNO</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-med"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Dejar baños limpios y con insumos para el día siguiente</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DEL TURNO</span>
+        </div>
+      </div>
+    </div>
+    <div class="group">
+      <div class="group-label">Seguridad y cierre</div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Verificar que no queden alumnos en el recinto</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DEL TURNO</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Apagar luces y equipos eléctricos</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DEL TURNO</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Cerrar accesos y perímetro del box con llave</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DEL TURNO</span>
+        </div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-med"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body">
+          <div class="task-text">Informar al socio si hubo incidentes, anomalías o daños durante el día</div>
+          <span class="resp-tag resp-encargado">ENCARGADO DEL TURNO</span>
+        </div>
+      </div>
+    </div>
+    <button class="reset-btn" onclick="resetAll()">🔄 Reiniciar checklist del día</button>
+  </div>
+
+  <!-- ═══════════════════════════════════ REUNIÓN ══ -->
+  <div class="section" id="sec-reunion">
+    <div class="section-header">
+      <div class="section-icon" style="background:#0a001a;">📅</div>
+      <div>
+        <div class="section-title">REUNIÓN MENSUAL</div>
+        <div class="section-sub">Al menos 1 vez al mes — obligatoria entre socios</div>
+      </div>
+    </div>
+    <div class="alert">
+      <strong>📌 Cláusula NOVENO:</strong> Reunión formal obligatoria mínimo una vez al mes para revisión integral del box.
+    </div>
+
+    <div class="reunion-card">
+      <h4>📊 Estado Financiero</h4>
+      <ul>
+        <li>Revisar ingresos y gastos del mes</li>
+        <li>Presentar utilidades y distribución</li>
+        <li>Planificar inversiones pendientes</li>
+      </ul>
+    </div>
+    <div class="reunion-card">
+      <h4>⚙️ Funcionamiento Operativo</h4>
+      <ul>
+        <li>Evaluar el funcionamiento general del box</li>
+        <li>Revisar incidentes, reclamos o sugerencias recibidas</li>
+        <li>Estado de mantenciones pendientes o realizadas</li>
+      </ul>
+    </div>
+    <div class="reunion-card">
+      <h4>📅 Planificación</h4>
+      <ul>
+        <li>Planificar actividades y eventos del próximo mes</li>
+        <li>Asignación de tareas y compromisos entre socios</li>
+        <li>Definir mejoras para el box</li>
+      </ul>
+    </div>
+    <div class="reunion-card">
+      <h4>🤝 Resolución de Conflictos</h4>
+      <ul>
+        <li>Resolver situaciones pendientes entre socios</li>
+        <li>Revisar incumplimientos (si los hay) y medidas correctivas</li>
+        <li>Recordar: incumplimiento grave = descuento 10% remuneración</li>
+      </ul>
+    </div>
+
+    <div class="group" style="margin-top:20px;">
+      <div class="group-label">Checklist de la reunión</div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body"><div class="task-text">Revisión estado financiero del mes</div></div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-high"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body"><div class="task-text">Evaluación funcionamiento operativo</div></div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-med"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body"><div class="task-text">Planificación de inversiones</div></div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-med"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body"><div class="task-text">Planificación de actividades del próximo mes</div></div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-med"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body"><div class="task-text">Asignación de tareas y compromisos</div></div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-low"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body"><div class="task-text">Resolución de conflictos pendientes</div></div>
+      </div>
+      <div class="task" onclick="toggleTask(this)">
+        <div class="priority-dot p-low"></div>
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div class="task-body"><div class="task-text">Definición de mejoras para el box</div></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<script>
+// ── Date badge ──────────────────────────────────────────────────────
+const days = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const months = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const now = new Date();
+document.getElementById('dateBadge').textContent =
+  days[now.getDay()] + ' ' + now.getDate() + ' ' + months[now.getMonth()];
+
+// ── Tab switching ───────────────────────────────────────────────────
+function showTab(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('active');
+  event.target.classList.add('active');
+  updateStats();
+}
+
+// ── Toggle task ─────────────────────────────────────────────────────
+function toggleTask(el) {
+  el.classList.toggle('done');
+  saveState();
+  updateStats();
+}
+
+// ── Stats ───────────────────────────────────────────────────────────
+function updateStats() {
+  const all  = document.querySelectorAll('.task');
+  const done = document.querySelectorAll('.task.done');
+  const total = all.length, completed = done.length;
+  const pct = total ? Math.round((completed / total) * 100) : 0;
+
+  document.getElementById('statDone').textContent = completed;
+  document.getElementById('statPend').textContent = total - completed;
+  document.getElementById('statPct').textContent  = pct + '%';
+  document.getElementById('progressText').textContent = completed + ' / ' + total + ' tareas';
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+// ── Persistence (localStorage) ──────────────────────────────────────
+function saveState() {
+  const tasks = document.querySelectorAll('.task');
+  const state = {};
+  tasks.forEach((t, i) => { state['t' + i] = t.classList.contains('done'); });
+  try { localStorage.setItem('impetus_checklist_' + getDateKey(), JSON.stringify(state)); } catch(e){}
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('impetus_checklist_' + getDateKey());
+    if (!raw) return;
+    const state = JSON.parse(raw);
+    const tasks = document.querySelectorAll('.task');
+    tasks.forEach((t, i) => {
+      if (state['t' + i]) t.classList.add('done');
+    });
+  } catch(e){}
+}
+
+function getDateKey() {
+  const d = new Date();
+  return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
+}
+
+function resetAll() {
+  if (!confirm('¿Reiniciar todas las tareas del día?')) return;
+  document.querySelectorAll('.task').forEach(t => t.classList.remove('done'));
+  try { localStorage.removeItem('impetus_checklist_' + getDateKey()); } catch(e){}
+  updateStats();
+}
+
+// ── Init ────────────────────────────────────────────────────────────
+loadState();
+updateStats();
+</script>
+</body>
+</html>
